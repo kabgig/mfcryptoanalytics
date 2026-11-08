@@ -48,3 +48,6 @@ ideas.txt
 *.tsbuildinfo
 next-env.d.ts
 ideas.txt
+
+# SOPS sealed vault - never commit
+secrets.env
