@@ -47,6 +47,28 @@ HIGH) without breaking the running Vercel deployment.
 - `--env-file=.env.local` (Node) and `--env-file .env.local` (dbmate) —
   two different flag syntaxes; the rewire handled both.
 
+## Telegram vars rotation (same evening, ~18:00)
+User opted to also rotate `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` +
+`CRON_SECRET` (not leak-flagged, but cheap insurance against pre-audit
+transcript exposure). mfanalytics bot is SEPARATE from freedom dev/prod bots
+→ rotation isolated to this repo. Flow: BotFather /revoke → Vercel paste →
+`rotate-set` per var (one var per round, clipboard as the value channel —
+secrets generated via `openssl rand -hex 32 | pbcopy`, never displayed);
+webhook re-registered via `scripts/set-webhook.ts` under sopsd exec-env
+(bot goes DEAF between secret change and re-registration — do it
+immediately). Hex on purpose: Telegram secret_token allows only
+letters/digits/`-`/`_`.
+
+**Gotcha:** first cron verify returned 401 — Vercel's copy ≠ vault's copy
+(stale clipboard between the two pastes). Fix = regenerate ONE fresh value,
+paste both sides, redeploy AFTER saving → 200. Lesson: one var per round,
+paste both sides before touching the clipboard again.
+
+Verified value-blind: bot getMe 200; cron endpoint 200 (Bearer CRON_SECRET
+from vault against deployed route); webhook ok:true + user's live message
+round-trip. Vercel env changes need a NEW deployment to take effect.
+
 ## Outcome
-SHIPPED (rotation verified both strings, scripts + gitignore fixed).
-Leak formally closes when the two old passwords are reset in Neon.
+SHIPPED — Neon creds rotated + verified (local, deployed, dbmate), old
+passwords reset (leaked creds dead; /leak HIGH closed), scripts + gitignore
+fixed, Telegram trio rotated + verified.
