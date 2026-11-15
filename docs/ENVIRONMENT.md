@@ -33,5 +33,14 @@ rotate-set secrets.env <VAR>         # rotate a value (hidden paste, 2 taps)
 ## Rotation record
 - 2026-11-08: everything rotated (Neon blue/green roles + Telegram trio).
   Old Neon passwords dead → the 10-31 zcode-audit /leak HIGH closed.
+- 2026-11-15 **open regression**: the rotation renamed the roles but the 12
+  public tables are still OWNED by `neondb_owner`, and no role reachable from
+  the vault has ADMIN to fix memberships — so `npm run db:migrate`
+  (`sneondb_owner`) fails with `must be owner of table`. Workaround used once:
+  run the migration SQL + `INSERT INTO public.schema_migrations (version)` by
+  hand in the Neon console (connects as the owner). Permanent fix pending:
+  repoint `MIGRATION_DATABASE_URL` at a reset-password `neondb_owner`, or a
+  Neon support ticket. `20261115111400_add_weekend_killzone` was applied this
+  way and is recorded in schema_migrations.
 - Rotation drill for values born in dashboards: provider first → Vercel vars
   → `rotate-set` → redeploy → verify value-blind (curl status / getMe).
