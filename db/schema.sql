@@ -1,6 +1,6 @@
 \restrict dbmate
 
--- Dumped from database version 17.11 (9045acd)
+-- Dumped from database version 16.13
 -- Dumped by pg_dump version 18.6
 
 SET statement_timeout = 0;
@@ -209,7 +209,7 @@ CREATE TABLE public.trade_overrides (
     CONSTRAINT trade_overrides_bias_chk CHECK (((bias IS NULL) OR (bias = ANY (ARRAY['buy'::text, 'sell'::text])))),
     CONSTRAINT trade_overrides_empty_chk CHECK (((tp1 IS NOT NULL) OR (tp2 IS NOT NULL) OR (sl IS NOT NULL) OR (entry IS NOT NULL) OR (bias IS NOT NULL) OR (risk_pct IS NOT NULL) OR (rr IS NOT NULL) OR (rules_ok IS NOT NULL) OR (strategy IS NOT NULL) OR (timeframe IS NOT NULL) OR (killzone IS NOT NULL) OR (exit_reason IS NOT NULL) OR (mistake IS NOT NULL) OR (emotion IS NOT NULL) OR (signals IS NOT NULL) OR (trend IS NOT NULL) OR (entry_order IS NOT NULL) OR (notes IS NOT NULL))),
     CONSTRAINT trade_overrides_entry_order_chk CHECK (((entry_order IS NULL) OR (entry_order = ANY (ARRAY['limit'::text, 'market'::text])))),
-    CONSTRAINT trade_overrides_killzone_chk CHECK (((killzone IS NULL) OR (killzone = ANY (ARRAY['asia'::text, 'london'::text, 'nyam'::text, 'nypm'::text, 'outside'::text])))),
+    CONSTRAINT trade_overrides_killzone_chk CHECK (((killzone IS NULL) OR (killzone = ANY (ARRAY['asia'::text, 'london'::text, 'nyam'::text, 'nypm'::text, 'weekend'::text, 'outside'::text])))),
     CONSTRAINT trade_overrides_notes_chk CHECK (((notes IS NULL) OR ((length(btrim(notes)) > 0) AND (char_length(notes) <= 16000)))),
     CONSTRAINT trade_overrides_numeric_chk CHECK ((((entry IS NULL) OR (entry >= (0)::numeric)) AND ((tp1 IS NULL) OR (tp1 >= (0)::numeric)) AND ((tp2 IS NULL) OR (tp2 >= (0)::numeric)) AND ((sl IS NULL) OR (sl >= (0)::numeric)) AND ((rr IS NULL) OR (rr >= (0)::numeric)) AND ((risk_pct IS NULL) OR ((risk_pct >= (0)::numeric) AND (risk_pct <= (100)::numeric))))),
     CONSTRAINT trade_overrides_strategy_chk CHECK (((strategy IS NULL) OR (strategy = ANY (ARRAY['orderflow'::text, 'pa'::text, 'macro'::text])))),
@@ -581,4 +581,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260928000001'),
     ('20260929000001'),
     ('20260929000002'),
-    ('20261104034905');
+    ('20261104034905'),
+    ('20261115111400');

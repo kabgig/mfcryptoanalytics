@@ -25,7 +25,12 @@ import type {
 
 export const STRATEGIES = ["orderflow", "pa", "macro"] as const
 export const TIMEFRAMES = ["5m", "15m", "1h"] as const
-export const KILLZONES = ["asia", "london", "nyam", "nypm", "outside"] as const
+/**
+ * `weekend` — Saturday/Sunday trades, where none of the four session killzones
+ * describes the tape and `outside` was silently swallowing them. Ordered before
+ * `outside`, the catch-all, and pinned by the DB CHECK like the rest.
+ */
+export const KILLZONES = ["asia", "london", "nyam", "nypm", "weekend", "outside"] as const
 
 /**
  * Whether the entry was taken in the direction of the prevailing trend or

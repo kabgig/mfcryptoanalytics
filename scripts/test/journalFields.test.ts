@@ -73,9 +73,17 @@ function parseCsv(csv: string): string[][] {
 test("the choice vocabularies hold exactly the agreed options", () => {
   assert.deepEqual(STRATEGIES, ["orderflow", "pa", "macro"])
   assert.deepEqual(TIMEFRAMES, ["5m", "15m", "1h"])
-  assert.deepEqual(KILLZONES, ["asia", "london", "nyam", "nypm", "outside"])
+  assert.deepEqual(KILLZONES, ["asia", "london", "nyam", "nypm", "weekend", "outside"])
   assert.deepEqual(EXIT_REASONS, ["tp1", "tp2", "sl", "be", "manual"])
   assert.equal(MISTAKES.length, 15)
+})
+
+test("'weekend' is a selectable killzone with a readable label", () => {
+  // Trades taken on Saturday/Sunday were collapsing into 'outside'; they get
+  // their own tag (20261115111400 widened the DB CHECK to match).
+  assert.equal(isChoice("killzone", "weekend"), true)
+  assert.equal(isChoice("killzone", "saturday"), false)
+  assert.equal(choiceLabel("weekend"), "Weekend")
 })
 
 test("the mistake list no longer carries a 'no mistake' tag", () => {

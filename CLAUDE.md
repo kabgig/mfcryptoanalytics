@@ -90,3 +90,5 @@ each one was, at some point, a real hole in this codebase.
 `npm run test:integration|test:security|test:cleanup` (needs `npm run dev`),
 `npm run test:ui*` (needs dev + global Playwright). Every test uses a synthetic
 `telegram_id` in the `99000000xxxx` range and tears down in a `finally` block.
+
+@AGENTS.md
