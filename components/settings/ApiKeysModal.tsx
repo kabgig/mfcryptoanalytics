@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Settings, X, Eye, EyeOff, LogOut } from 'lucide-react'
 import { useUserStore } from '@/lib/store/userStore'
 import { ClientApiKeys } from '@/lib/exchanges/client'
+import { PasskeySection } from '@/components/settings/PasskeySection'
 
 interface ExchangeSection {
   label: string
@@ -185,6 +186,9 @@ export function ApiKeysModal({ trigger }: { trigger?: React.ReactNode }) {
               </div>
             </div>
           ))}
+
+          {/* Login passkeys */}
+          <PasskeySection />
 
           {/* Security */}
           <div className="border-t border-border pt-4">

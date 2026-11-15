@@ -22,6 +22,11 @@ const SESSION_COOKIE = "mfca_session"
 const PUBLIC_API = [
   "/api/auth/exchange",   // no cookie yet; this is what mints one
   "/api/auth/dev-login",  // 404s outside development
+  // Passkey login steps 1+2 — genuinely public: they mint the session, exactly
+  // like exchange. Same protection stack: STRICT rate tier above, single-use
+  // DB challenges, rejectCrossSite, and username-less ids give no user oracle.
+  "/api/auth/passkey/login-options",
+  "/api/auth/passkey/login",
   // Exact match: /api/auth/logout-all must NOT inherit this, it needs a session.
   "/api/auth/logout",     // must work even with an already-invalid cookie
   "/api/telegram/webhook", // guarded by its own constant-time secret header

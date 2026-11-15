@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle"
 import { RefreshButton } from "./RefreshButton"
 import { ApiKeysModal } from "@/components/settings/ApiKeysModal"
 import { ShareModal } from "@/components/settings/ShareModal"
+import { PasskeyLoginButton } from "@/components/auth/PasskeyLoginButton"
 import { useUserStore } from "@/lib/store/userStore"
 import { LogOut, Settings, Moon, Sun, Menu, X, Upload, ChevronDown, Eye, EyeOff, Share2, UserCheck, MoreHorizontal } from "lucide-react"
 
@@ -214,15 +215,18 @@ export function Navbar() {
               </button>
             </>
           ) : (
-            <a
-              href="https://t.me/mfcryptoanalyticsbot"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              <TelegramIcon className="h-4 w-4 text-[#2AABEE]" />
-              Login
-            </a>
+            <>
+              <a
+                href="https://t.me/mfcryptoanalyticsbot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+              >
+                <TelegramIcon className="h-4 w-4 text-[#2AABEE]" />
+                Login
+              </a>
+              <PasskeyLoginButton />
+            </>
           )}
         </div>
 
@@ -359,6 +363,7 @@ export function Navbar() {
                 Login with Telegram
               </a>
             )}
+            {!telegramId && <PasskeyLoginButton variant="row" />}
           </div>
         </div>
       )}

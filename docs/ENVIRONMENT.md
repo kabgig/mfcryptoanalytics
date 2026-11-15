@@ -42,5 +42,12 @@ rotate-set secrets.env <VAR>         # rotate a value (hidden paste, 2 taps)
   repoint `MIGRATION_DATABASE_URL` at a reset-password `neondb_owner`, or a
   Neon support ticket. `20261115111400_add_weekend_killzone` was applied this
   way and is recorded in schema_migrations.
+- 2026-11-15 addendum: the regression bites CREATE-only migrations too — any
+  migration whose tables carry an FK to an existing table fails as
+  `permission denied for table <referenced>` (the migrating role lacks the
+  REFERENCES privilege). `20261115225646_create_user_passkeys` was applied via
+  the console the same way, plus
+  `GRANT SELECT,INSERT,UPDATE,DELETE ON <new tables> TO sapp_frontend` — tables
+  created by hand under `neondb_owner` do NOT inherit the app role's grants.
 - Rotation drill for values born in dashboards: provider first → Vercel vars
   → `rotate-set` → redeploy → verify value-blind (curl status / getMe).
