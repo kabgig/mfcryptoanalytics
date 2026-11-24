@@ -46,14 +46,18 @@ const sql = neon(process.env.DATABASE_URL)
 // that the LvsS notice builds.
 // ov-3 already carries an exchange tp, to prove an override still wins.
 const SIDED_EXCHANGE = "Bybit"
+// Dates are relative to today: the dashboard defaults to a rolling 90-day
+// period, and the hardcoded August dates this test shipped with aged out of
+// that window on 2026-11-02, leaving zero rows in the DOM.
+const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString()
 const TRADES = [
   { id: "ov-1", exchange: EXCHANGE, ticker: "BTCUSDT", positionSize: 1, tp: null, sl: null, pnl: 100,
-    openTime: "2026-08-01T00:00:00.000Z", closeTime: "2026-08-02T00:00:00.000Z" },
+    openTime: daysAgo(4), closeTime: daysAgo(3) },
   { id: "ov-2", exchange: SIDED_EXCHANGE, ticker: "ETHUSDT", positionSize: 2, tp: null, sl: null, pnl: -50,
     side: "long",
-    openTime: "2026-08-02T00:00:00.000Z", closeTime: "2026-08-03T00:00:00.000Z" },
+    openTime: daysAgo(3), closeTime: daysAgo(2) },
   { id: "ov-3", exchange: EXCHANGE, ticker: "SOLUSDT", positionSize: 3, tp: 200, sl: null, pnl: 25,
-    openTime: "2026-08-03T00:00:00.000Z", closeTime: "2026-08-04T00:00:00.000Z" },
+    openTime: daysAgo(2), closeTime: daysAgo(1) },
 ]
 
 let passed = 0
@@ -340,7 +344,7 @@ async function main() {
       // vocabulary order rather than the order the boxes were ticked.
       assert.equal(row.signals, "at_level|ask1_5|delta5|sweep")
       assert.equal(row.exit_reason, "tp1|sl")
-      assert.equal(row.mistake, "no_stop|chased_price")
+      assert.equal(row.mistake, "chased_price|no_stop")
       assert.equal(row.emotion, "fear|greed")
     })
     await check("an auto-computed R:R is not written to the row", async () => {
@@ -374,7 +378,7 @@ async function main() {
       assert.equal(await journalValue("riskPct"), "1.5")
       assert.equal(await journalValue("rulesOK"), "yes")
       assert.equal(await journalValue("exitReason"), "tp1|sl")
-      assert.equal(await journalValue("mistake"), "no_stop|chased_price")
+      assert.equal(await journalValue("mistake"), "chased_price|no_stop")
       assert.equal(await journalValue("emotion"), "fear|greed")
     })
     await check("every tag the user ticked comes back ticked", async () => {
@@ -518,6 +522,17 @@ async function main() {
       )
       // The opposite failure must still be offered separately.
       assert.ok(labels.includes("Did not move to break-even"), labels.join(" | "))
+      // Widening risk after entry is its own tag, offered right beside its
+      // sibling so the stop-management tags read as one group.
+      assert.ok(
+        labels.includes("Moved SL away from initial position (increased risk)"),
+        labels.join(" | ")
+      )
+      assert.equal(
+        labels.indexOf("Moved SL away from initial position (increased risk)"),
+        labels.indexOf("Moved SL away from break-even") + 1,
+        labels.join(" | ")
+      )
       await page.locator('button[aria-label="Close journal"]').click()
       await page.waitForSelector('[data-testid="journal-form"]', { state: "detached" })
     })
@@ -549,8 +564,8 @@ async function main() {
         .allInnerTexts()
       assert.equal(labels.includes("No mistake"), false, labels.join(" | "))
       assert.equal(await page.locator('[data-testid="journal-mistake-none"]').count(), 0)
-      // Fifteen real mistakes remain, all of them tickable.
-      assert.equal(labels.length, 15, labels.join(" | "))
+      // Sixteen real mistakes remain, all of them tickable.
+      assert.equal(labels.length, 16, labels.join(" | "))
       await page.locator('button[aria-label="Close journal"]').click()
       await page.waitForSelector('[data-testid="journal-form"]', { state: "detached" })
     })
@@ -558,8 +573,17 @@ async function main() {
     console.log("\nticking and unticking")
     await fillJournal("SOLUSDT", { mistake: ["moved_sl_away_from_be", "traded_the_news"] })
     await check("adding a second tag keeps the first", async () => {
-      // Stored in vocabulary order, not the order they were ticked.
-      assert.equal((await storedRow("ov-3")).mistake, "moved_sl_away_from_be|traded_the_news")
+      // Stored in vocabulary order, not the order they were ticked — and the
+      // vocabulary is frequency-ordered (20261124-0931), so traded_the_news
+      // (2 occurrences) now sorts before the break-even tag (1).
+      assert.equal((await storedRow("ov-3")).mistake, "traded_the_news|moved_sl_away_from_be")
+    })
+    await fillJournal("SOLUSDT", { mistake: ["moved_sl_away_from_be", "moved_sl_away_from_initial"] })
+    await check("the initial-position tag stores beside its break-even sibling", async () => {
+      assert.equal(
+        (await storedRow("ov-3")).mistake,
+        "moved_sl_away_from_be|moved_sl_away_from_initial"
+      )
     })
     await fillJournal("SOLUSDT", { mistake: ["traded_the_news"] })
     await check("unticking one tag leaves the other", async () => {
@@ -855,7 +879,7 @@ async function main() {
       assert.equal(await journalValue("rulesOK", fresh), "yes")
       // A multi-tag selection comes back whole, not just its first tag.
       assert.equal(await journalValue("exitReason", fresh), "tp1|sl")
-      assert.equal(await journalValue("mistake", fresh), "no_stop|chased_price")
+      assert.equal(await journalValue("mistake", fresh), "chased_price|no_stop")
       assert.equal(await journalValue("emotion", fresh), "fear")
       // …and as ticked boxes, not just as a data attribute.
       for (const o of ["tp1", "sl"]) {
@@ -929,7 +953,7 @@ async function main() {
       // Split on "," above, so a comma-joined list would have shifted every
       // column after it — a pipe keeps the row one field per column.
       const btc = rowFields("BTCUSDT")
-      assert.equal(btc[header.indexOf("mistake")], "no_stop|chased_price")
+      assert.equal(btc[header.indexOf("mistake")], "chased_price|no_stop")
       assert.equal(btc[header.indexOf("exitReason")], "tp1|sl")
       assert.equal(btc.length, header.length, "a multi-tag cell split the row")
     })

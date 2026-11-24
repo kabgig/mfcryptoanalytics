@@ -409,7 +409,7 @@ export function TradeJournalForm({
                 </select>
               </Field>
             </div>
-            {/* Full width, not in the two-column grid above: fifteen mistake
+            {/* Full width, not in the two-column grid above: sixteen mistake
                 labels are sentences, and squeezing them into half the modal
                 wraps every one of them. */}
             <Field label="Exit reason" hint="tick every one that applied">

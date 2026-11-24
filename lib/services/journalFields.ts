@@ -83,22 +83,36 @@ export const EXIT_REASONS = ["tp1", "tp2", "sl", "be", "manual"] as const
  * yet" — belongs to `rulesOK`, which stores `false` and unset as different
  * things already.
  */
+/**
+ * Ordered by how often each mistake actually happens (20261124-0931, live
+ * counts over the 67 journalled trades then in the DB): the most common ones
+ * used to sit mid-list behind curated groups, and the point of the list is to
+ * stare the frequent ones in the face. Descending frequency, ties keeping
+ * their previous relative order — which is why the break-even pair survived
+ * the sort adjacent. Reordering is safe: stored selections are re-serialized
+ * in whatever this order is on the next save, nothing reads position.
+ *
+ * `moved_sl_away_from_initial` — widening risk after entry — sits right after
+ * its sibling `moved_sl_away_from_be` so the three stop-management tags read
+ * as one group.
+ */
 export const MISTAKES = [
-  "no_stop",
-  "added_to_loser",
-  "mixed_strategies",
-  "rushed_no_setup",
-  "no_displacement",
-  "no_move_to_be",
-  "moved_sl_away_from_be",
-  "no_partial_at_50",
   "chased_price",
-  "over_2_losses_today",
-  "decided_while_tired",
-  "entry_outside_killzone",
+  "rushed_no_setup",
   "entered_against_liquidity",
   "rr_below_1_8",
+  "over_2_losses_today",
+  "decided_while_tired",
+  "added_to_loser",
+  "no_displacement",
+  "entry_outside_killzone",
+  "no_stop",
+  "mixed_strategies",
   "traded_the_news",
+  "no_move_to_be",
+  "moved_sl_away_from_be",
+  "moved_sl_away_from_initial",
+  "no_partial_at_50",
 ] as const
 
 export const EMOTIONS = [
@@ -256,6 +270,7 @@ const LABELS: Record<string, string> = {
   no_displacement: "Did not wait for displacement",
   no_move_to_be: "Did not move to break-even",
   moved_sl_away_from_be: "Moved SL away from break-even",
+  moved_sl_away_from_initial: "Moved SL away from initial position (increased risk)",
   no_partial_at_50: "Did not take 50% off",
   chased_price: "Chased price",
   over_2_losses_today: "More than 2 losses that day",

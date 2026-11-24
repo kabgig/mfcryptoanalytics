@@ -75,7 +75,7 @@ test("the choice vocabularies hold exactly the agreed options", () => {
   assert.deepEqual(TIMEFRAMES, ["5m", "15m", "1h"])
   assert.deepEqual(KILLZONES, ["asia", "london", "nyam", "nypm", "weekend", "outside"])
   assert.deepEqual(EXIT_REASONS, ["tp1", "tp2", "sl", "be", "manual"])
-  assert.equal(MISTAKES.length, 15)
+  assert.equal(MISTAKES.length, 16)
 })
 
 test("'weekend' is a selectable killzone with a readable label", () => {
@@ -109,36 +109,37 @@ test("the 'should not have been trading' mistakes group together", () => {
   )
 })
 
-test("the two 'did not wait' mistakes read in the order they happen", () => {
-  // Rushing in before the setup even forms comes first; failing to wait for
-  // displacement to confirm it comes second. Separate errors, sequenced.
+test("the two 'did not wait' mistakes are both taggable", () => {
+  // Rushing in before the setup even forms and failing to wait for displacement
+  // to confirm it are separate errors. They no longer sit adjacent — the list
+  // is frequency-ordered (20261124-0931) and rushed_no_setup is the second most
+  // common mistake while no_displacement has barely happened — but both remain
+  // taggable with readable labels.
   assert.ok(isChoice("mistake", "rushed_no_setup"))
   assert.ok(isChoice("mistake", "no_displacement"))
   assert.equal(choiceLabel("rushed_no_setup"), "Rushed, did not wait for the setup")
-  assert.equal(
-    MISTAKES.indexOf("no_displacement"),
-    MISTAKES.indexOf("rushed_no_setup") + 1
-  )
+  assert.equal(choiceLabel("no_displacement"), "Did not wait for displacement")
 })
 
-test("the entry-context mistakes sit together and are taggable", () => {
-  // Both describe something wrong about *where* the entry was taken, so they
-  // read as a group in the dropdown rather than being scattered through it.
+test("the entry-context mistakes are both taggable", () => {
+  // Both describe something wrong about *where* the entry was taken. They no
+  // longer sit adjacent under the frequency order (20261124-0931) — entered
+  // against liquidity is the third most common mistake, entry outside the
+  // killzone has barely happened — but both remain taggable with readable
+  // labels.
   assert.ok(isChoice("mistake", "entry_outside_killzone"))
   assert.ok(isChoice("mistake", "entered_against_liquidity"))
   assert.equal(
     choiceLabel("entered_against_liquidity"),
     "Entered against thick liquidity on the other side"
   )
-  assert.equal(
-    MISTAKES.indexOf("entered_against_liquidity"),
-    MISTAKES.indexOf("entry_outside_killzone") + 1
-  )
 })
 
 test("both break-even failures are taggable and read as a pair", () => {
   // Never moving the stop to break-even and moving it back off break-even are
-  // different errors, so one tag cannot stand in for the other.
+  // different errors, so one tag cannot stand in for the other. Both are
+  // one-count mistakes, so the frequency order (20261124-0931) left them
+  // adjacent.
   assert.ok(isChoice("mistake", "no_move_to_be"))
   assert.ok(isChoice("mistake", "moved_sl_away_from_be"))
   assert.equal(choiceLabel("no_move_to_be"), "Did not move to break-even")
@@ -148,6 +149,54 @@ test("both break-even failures are taggable and read as a pair", () => {
     MISTAKES.indexOf("moved_sl_away_from_be"),
     MISTAKES.indexOf("no_move_to_be") + 1
   )
+})
+
+test("the list is ordered by how often each mistake actually happens", () => {
+  // 20261124-0931: the checkboxes used to read as curated groups, with the most
+  // common mistakes buried mid-list. The live DB (67 journalled trades at the
+  // time) says chased_price happens ~3x more than anything else, so the list is
+  // now frequency-ordered — descending, ties keeping their previous relative
+  // order. The counts that produced the order are pinned here so a later
+  // reorder is a conscious act, not an accident.
+  assert.deepEqual([...MISTAKES], [
+    "chased_price",              // 45
+    "rushed_no_setup",           // 28
+    "entered_against_liquidity", // 17
+    "rr_below_1_8",              // 16
+    "over_2_losses_today",       // 10
+    "decided_while_tired",       // 7
+    "added_to_loser",            // 3
+    "no_displacement",           // 3
+    "entry_outside_killzone",    // 3
+    "no_stop",                   // 2
+    "mixed_strategies",          // 2
+    "traded_the_news",           // 2
+    "no_move_to_be",             // 1
+    "moved_sl_away_from_be",     // 1
+    "moved_sl_away_from_initial",
+    "no_partial_at_50",          // 1
+  ])
+})
+
+test("moving the SL away from its initial position is its own mistake", () => {
+  // Widening risk after entry is not the same failure as un-doing a move to
+  // break-even: one never gave the trade a tighter floor, the other traded one
+  // away. Its own tag, right beside its sibling so the three read as the
+  // stop-management group.
+  assert.ok(isChoice("mistake", "moved_sl_away_from_initial"))
+  assert.equal(
+    choiceLabel("moved_sl_away_from_initial"),
+    "Moved SL away from initial position (increased risk)"
+  )
+  assert.equal(
+    MISTAKES.indexOf("moved_sl_away_from_initial"),
+    MISTAKES.indexOf("moved_sl_away_from_be") + 1
+  )
+  // A row carrying only the new tag round-trips through its text column.
+  assert.equal(serializeChoices(["moved_sl_away_from_initial"]), "moved_sl_away_from_initial")
+  assert.deepEqual(parseChoices("mistake", "moved_sl_away_from_initial"), [
+    "moved_sl_away_from_initial",
+  ])
 })
 
 test("the emotion list carries greed alongside thrill", () => {
@@ -293,7 +342,7 @@ test("a multi-select field stores every tag the user ticked", () => {
   })
   assert.deepEqual(merged, {
     exitReason: ["tp1", "sl"],
-    mistake: ["no_stop", "chased_price"],
+    mistake: ["chased_price", "no_stop"],
     emotion: ["fear", "greed"],
   })
 })
@@ -317,8 +366,8 @@ test("a selection is stored in vocabulary order however it was ticked", () => {
   // Click order is not information. Canonicalising means the same set of tags
   // always serializes to the same string, so a re-save that changed nothing
   // does not read as an edit.
-  assert.deepEqual(normalizeChoices("mistake", ["chased_price", "no_stop"]), [
-    "no_stop", "chased_price",
+  assert.deepEqual(normalizeChoices("mistake", ["no_stop", "chased_price"]), [
+    "chased_price", "no_stop",
   ])
   assert.deepEqual(
     mergeOverride({}, { exitReason: ["sl", "tp1"] })?.exitReason,
