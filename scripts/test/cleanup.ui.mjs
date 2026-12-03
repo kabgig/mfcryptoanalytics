@@ -52,7 +52,7 @@ const yearsAgo = (n) => {
 const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString()
 
 // ancient is past the 4-year cutoff; the other two sit inside the dashboard's
-// default 3-month period so they render without touching the period selector.
+// default period (30 days) so they render without touching the period selector.
 const TRADES = [
   { id: "clui-ancient", closeTime: yearsAgo(5), pnl: 100 },
   { id: "clui-recent-a", closeTime: daysAgo(10), pnl: 50 },
@@ -206,7 +206,7 @@ async function main() {
     // and an archived trade is by definition older than the widest dashboard
     // preset (2y). So under a preset it is genuinely unreachable — asserted here
     // so the limitation is recorded rather than discovered later.
-    await check("under the default 3m period the archived trade is not offered at all", async () => {
+    await check("under the default period the archived trade is not offered at all", async () => {
       assert.equal(
         await page.locator('[data-testid="toggle-deleted"]').count(),
         0,
@@ -269,7 +269,7 @@ async function main() {
 
     await check("the restore survives a fresh load", async () => {
       const fresh = await context.newPage()
-      // sessionStorage is per-tab, so a new tab starts back on the 3m default
+      // sessionStorage is per-tab, so a new tab starts back on the default period
       // and the 5-year-old trade would fall outside it. Re-apply the range.
       await fresh.goto(`${BASE}/`, { waitUntil: "domcontentloaded" })
       await fresh.evaluate((sel) => {

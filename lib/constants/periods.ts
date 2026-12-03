@@ -42,7 +42,17 @@ export type PeriodSelection =
   | { kind: "preset"; label: PeriodLabel }
   | { kind: "custom"; from: string; to: string }
 
-export const DEFAULT_PERIOD: PeriodSelection = { kind: "preset", label: "3m" }
+/**
+ * The window every view opens on: the dashboard, the viz pages and the six
+ * analytics pages all read it from `usePeriodStore`.
+ *
+ * `1m` (30 days) since 20261203 — it used to be `3m`. Three things act on it
+ * at once: the store's first state and its `reset`, the fallback for a stored
+ * selection that is not valid, and the selector's Clear button. A tab that has
+ * already stored a valid selection keeps it (the store persists to
+ * sessionStorage), so a user meets the new default on their next new tab.
+ */
+export const DEFAULT_PERIOD: PeriodSelection = { kind: "preset", label: "1m" }
 
 const DAY_MS = 86_400_000
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/

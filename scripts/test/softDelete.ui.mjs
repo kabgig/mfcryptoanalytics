@@ -35,8 +35,8 @@ const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), "screenshots")
 
 const sql = neon(process.env.DATABASE_URL)
 
-// Dates relative to today: the dashboard defaults to a rolling 90-day period,
-// and hardcoded dates age out of that window (see doc/ui-testing.md).
+// Dates relative to today: the dashboard opens on a rolling window (30 days,
+// `DEFAULT_PERIOD`), and hardcoded dates age out of it (see doc/ui-testing.md).
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString()
 const TRADES = [
   { id: "ui-test-1", exchange: EXCHANGE, ticker: "BTCUSDT", positionSize: 1, tp: null, sl: null, pnl: 100,
@@ -197,7 +197,7 @@ async function main() {
       assert.ok(Number(opacity) > 0, `row rendered at opacity ${opacity}`)
     })
     await check("the revealed row sits in date order, not dumped at the bottom", async () => {
-      // ETHUSDT closes 2026-08-03, between XRPUSDT (08-04) and BTCUSDT (08-02).
+      // ETHUSDT closed two days ago, between XRPUSDT (one day) and BTCUSDT (three).
       const tickers = await page.locator("tbody tr td:nth-child(2)").allInnerTexts()
       assert.deepEqual(tickers.map((t) => t.trim()), ["XRPUSDT", "ETHUSDT", "BTCUSDT"])
     })

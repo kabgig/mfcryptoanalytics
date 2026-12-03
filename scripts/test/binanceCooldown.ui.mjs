@@ -35,7 +35,7 @@ const TICKER = "UITESTUSDT"
 const sql = neon(process.env.DATABASE_URL)
 const tid = BigInt(TEST_TELEGRAM_ID)
 
-// Inside the default 3m period, so the row is not filtered out.
+// Five days old: inside the dashboard's default period, so the row is not filtered out.
 const closed = new Date(Date.now() - 5 * 86_400_000)
 const TRADE = {
   id: "binance-futures-uitest-1", exchange: "Binance", ticker: TICKER, positionSize: 1,

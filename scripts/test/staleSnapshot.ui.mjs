@@ -42,8 +42,8 @@ const EXCHANGE = "OKX"
 
 const sql = neon(process.env.DATABASE_URL)
 
-// Dates relative to today: the dashboard defaults to a rolling 90-day period,
-// and hardcoded dates age out of that window (see doc/ui-testing.md).
+// Dates relative to today: the dashboard opens on a rolling window (30 days,
+// `DEFAULT_PERIOD`), and hardcoded dates age out of it (see doc/ui-testing.md).
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString()
 const TRADES = [
   { id: "sn-1", exchange: EXCHANGE, ticker: "BTCUSDT", positionSize: 1, tp: null, sl: null, pnl: 100,

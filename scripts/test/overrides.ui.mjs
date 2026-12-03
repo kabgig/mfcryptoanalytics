@@ -46,9 +46,9 @@ const sql = neon(process.env.DATABASE_URL)
 // that the LvsS notice builds.
 // ov-3 already carries an exchange tp, to prove an override still wins.
 const SIDED_EXCHANGE = "Bybit"
-// Dates are relative to today: the dashboard defaults to a rolling 90-day
-// period, and the hardcoded August dates this test shipped with aged out of
-// that window on 2026-11-02, leaving zero rows in the DOM.
+// Dates are relative to today: the dashboard opens on a rolling window (30
+// days, `DEFAULT_PERIOD`; 90 until 2026-12-03), and the hardcoded August dates
+// this test shipped with aged out of it on 2026-11-02, leaving zero rows.
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString()
 const TRADES = [
   { id: "ov-1", exchange: EXCHANGE, ticker: "BTCUSDT", positionSize: 1, tp: null, sl: null, pnl: 100,

@@ -36,7 +36,8 @@
     "test:ui:okx-stale": "sopsd exec-env secrets.env 'node scripts/test/okxStale.ui.mjs'",
     "test:cooldown": "sopsd exec-env secrets.env 'node --experimental-strip-types --import ./scripts/test/alias-hooks.mjs scripts/test/cooldown.integration.ts'",
     "test:live-prices": "sopsd exec-env secrets.env 'node --experimental-strip-types --import ./scripts/test/alias-hooks.mjs scripts/test/livePrices.integration.ts'",
-    "test:ui:binance-cooldown": "sopsd exec-env secrets.env 'node scripts/test/binanceCooldown.ui.mjs'"
+    "test:ui:binance-cooldown": "sopsd exec-env secrets.env 'node scripts/test/binanceCooldown.ui.mjs'",
+    "test:ui:period": "sopsd exec-env secrets.env 'node scripts/test/periodDefault.ui.mjs'"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

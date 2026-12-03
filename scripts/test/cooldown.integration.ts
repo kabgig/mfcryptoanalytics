@@ -28,7 +28,7 @@ const FAKE_KEYS = { apiKey: "uitest-fake-key", apiSecret: "uitest-fake-secret" }
 const sql = getSql()
 const tid = BigInt(TEST_TELEGRAM_ID)
 
-// Inside the default 3m period, so the row is not filtered out.
+// Five days old: inside the dashboard's default period, so the row is not filtered out.
 const closed = new Date(Date.now() - 5 * 86_400_000)
 const TRADE = (exchange: string): Trade => ({
   id: `cooldown-uitest-${exchange}`, exchange, ticker: "UITESTUSDT", positionSize: 1,
