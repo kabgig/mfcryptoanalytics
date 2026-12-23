@@ -546,10 +546,10 @@ test("signals is multi-valued and trend is not", () => {
   assert.equal(SINGLE_CHOICE_FIELDS.includes("signals" as never), false)
 })
 
-test("the signal vocabulary is the eight the chart actually shows", () => {
+test("the signal vocabulary is the ten the chart actually shows", () => {
   assert.deepEqual([...SIGNALS], [
     "at_level", "ask1_5", "ask5", "delta1_5", "delta5", "diff_channel",
-    "diff_crossing", "sweep",
+    "diff_crossing", "sweep", "rsi", "economist",
   ])
   for (const signal of SIGNALS) assert.ok(isChoice("signals", signal), signal)
   // A value from another field is still wrong here.
@@ -653,6 +653,86 @@ test("the retired `delta` slug is gone — 20260929000002 renamed it to `delta5`
 test("both ASK and both Delta thresholds can be ticked together", () => {
   const merged = mergeOverride({}, { signals: ["delta5", "ask1_5", "delta1_5", "ask5"] })
   assert.deepEqual(merged, { signals: ["ask1_5", "ask5", "delta1_5", "delta5"] })
+})
+
+// ---------------------------------------- RSI and The Economist (2026-12-23)
+
+test("rsi and economist are signals, appended after the orderflow eight", () => {
+  // A suffix rather than a slot in the middle. The list doubles as the
+  // canonical storage order, and a suffix keeps each of the eight at the index
+  // it had — so nothing written under the old vocabulary re-serializes
+  // differently, which "no selection stored before 2026-12-23 moves" pins.
+  assert.deepEqual(
+    [...SIGNALS].slice(0, 8),
+    ["at_level", "ask1_5", "ask5", "delta1_5", "delta5", "diff_channel", "diff_crossing", "sweep"]
+  )
+  assert.deepEqual([...SIGNALS].slice(8), ["rsi", "economist"])
+  assert.equal(SIGNALS.length, 10)
+})
+
+test("both read as themselves, not as their slugs", () => {
+  // Neither survives the title-case fallback: "Rsi" is not the indicator's
+  // name, and "Economist" drops the "The".
+  assert.equal(choiceLabel("rsi"), "RSI")
+  assert.equal(choiceLabel("economist"), "The Economist")
+})
+
+test("the two round-trip through the column, in vocabulary order", () => {
+  // Ticked against the vocabulary's order to show the stored form ignores it.
+  const merged = mergeOverride({}, { signals: ["economist", "sweep", "rsi"] })?.signals
+  assert.deepEqual(merged, ["sweep", "rsi", "economist"])
+  const stored = serializeChoices(merged ?? [])
+  assert.equal(stored, "sweep|rsi|economist")
+  assert.deepEqual(parseChoices("signals", stored), ["sweep", "rsi", "economist"])
+  // The strict side of the boundary: the real slugs are accepted, and the
+  // obvious wrong guesses — the slug with its article, the label, a repeat —
+  // are refused whole rather than quietly narrowed.
+  assert.ok(isChoiceList("signals", ["rsi", "economist"]))
+  for (const bad of [["rsi", "the_economist"], ["RSI"], ["The Economist"], ["rsi", "rsi"]]) {
+    assert.equal(isChoiceList("signals", bad), false, `signals accepted ${JSON.stringify(bad)}`)
+  }
+})
+
+test("an entry of only the new signals is a real entry, and clears like any other", () => {
+  assert.deepEqual(mergeOverride({}, { signals: ["rsi", "economist"] }), {
+    signals: ["rsi", "economist"],
+  })
+  // Unticking one leaves the other.
+  assert.deepEqual(
+    mergeOverride({ signals: ["rsi", "economist"] }, { signals: ["economist"] }),
+    { signals: ["economist"] }
+  )
+  // Unticking the last one empties the entry — the delete-the-row signal.
+  assert.equal(mergeOverride({ signals: ["rsi", "economist"] }, { signals: [] }), null)
+  assert.equal(mergeOverride({ signals: ["rsi"] }, { signals: null }), null)
+})
+
+test("no selection stored before 2026-12-23 moves", () => {
+  // The regression the suffix buys: every row written under the eight-tag
+  // vocabulary re-serializes byte-identical, so a re-save that changed nothing
+  // is still a no-op in a CSV diff.
+  for (const stored of [
+    "sweep",
+    "at_level|ask1_5|delta5|sweep",
+    "ask1_5|ask5|delta1_5|delta5|diff_channel|diff_crossing",
+    "at_level|ask1_5|ask5|delta1_5|delta5|diff_channel|diff_crossing|sweep",
+  ]) {
+    assert.equal(serializeChoices(parseChoices("signals", stored)), stored, stored)
+  }
+})
+
+test("the csv carries the new signals under their slugs, not their labels", () => {
+  // Through mergeOverride, as the API stores it. The export writes whatever
+  // list it is handed and does not re-order it: the order is canonical only
+  // because everything that stores a selection normalizes it first.
+  const stored = mergeOverride({}, { signals: ["economist", "rsi", "at_level"] }) ?? {}
+  const [header, csvRow] = parseCsv(
+    buildTradesCsv([trade({ id: "1", exchange: "OKX" })], { "OKX|1": stored })
+  )
+  assert.equal(csvRow[header.indexOf("signals")], "at_level|rsi|economist")
+  // One cell, one column: nothing in either new tag needs quoting.
+  assert.equal(csvRow.length, header.length)
+  assert.equal(csvRow.includes("The Economist"), false)
 })
 
 test("entry order takes exactly limit or market, one of them", () => {

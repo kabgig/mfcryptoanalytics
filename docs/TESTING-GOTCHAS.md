@@ -72,3 +72,54 @@ Checked on 2026-12-03 against a running server: the narrow pattern matches the
 one `node …/mfcryptoanalytics/node_modules/.bin/next dev` process, while the
 broad one also matches the `sops exec-env … next dev` wrapper in front of it —
 and would match another project's server the same way.
+
+## A "red" run that exits 127 never ran
+
+A command held in a shell variable and run unquoted is **one word in zsh** —
+it is not split into `node`, the flags and the file. `$UNIT` dies with
+`command not found`, exit 127, and the log holds nothing.
+
+Read next to a green run, that still looks like a red/green proof. It is not.
+Before counting a red run, check that the exit code is the runner's (1 for
+`node --test`, with `not ok` lines) and that the log names the failing tests.
+Write the command out in full, or use `sh -c "$UNIT"`.
+
+Found on 2026-12-23: the first "red" proof of the journal-signals tests exited
+127 and was re-run before it was reported.
+
+## `system_profiler` cannot tell you whether the stick is plugged in
+
+`system_profiler SPUSBDataType` prints **zero lines** from an agent shell on
+this Mac, so `… | grep -c yubi` is always `0`. That is not evidence the stick
+is absent — on 2026-12-23 it produced a false "no YubiKey plugged in" while
+the user had just plugged one in. Ask the user, or use ioreg:
+
+```bash
+ioreg -p IOUSB -w0 | grep -i -c -E "yubi|fido|u2f"
+```
+
+## `test:futures-journal` is a two-phase migration suite, not a regression run
+
+`scripts/test/futuresJournal.integration.ts` verifies a migration against rows
+its `--seed` phase wrote **before** `db:migrate`. Run the verify phase on its
+own and 13 of its 33 checks fail on rows that were never seeded —
+"Missing expected rejection" means the UPDATE matched nothing. Its 20 API
+checks do pass standalone. Do not list it as a regression suite for an
+unrelated change.
+
+## Late checks in `overrides.ui.mjs` race on a slow dev server
+
+Seen twice on 2026-12-23 with Neon round-trips spiking to 1.2–2.6 s (baseline
+about 0.4 s), both **after every feature check had passed**:
+
+- **"the journal survives a fresh load of the app"** reads `data-filled` as
+  soon as the table rows render. The overrides response can land after the
+  assertion → `'false' !== 'true'`. Not fixed; the check would need to wait
+  for `/api/trades/overrides`.
+- **One journal save returned 500** — Next's own HTML error page, with
+  `SyntaxError: Unexpected end of JSON input` logged before any `[sql]` line.
+  No unguarded `JSON.parse` exists on that path. Not reproduced in two later
+  runs, not root-caused.
+
+Before blaming the change, look at the `[sql] … (NNNms)` timings in the dev
+log and re-run. Each re-run is one vault unwrap — two taps.

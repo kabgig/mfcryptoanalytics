@@ -436,7 +436,7 @@ async function main() {
       const signals = await page.locator('[data-testid="journal-signals"] label').allInnerTexts()
       assert.deepEqual(signals, [
         "At level", "ASK1.5", "ASK5", "Delta 1.5", "Delta 5",
-        "Diff channel", "Diff crossing", "Sweep",
+        "Diff channel", "Diff crossing", "Sweep", "RSI", "The Economist",
       ], signals.join(" | "))
 
       const trend = await page.locator('[data-testid="journal-trend"] option').allInnerTexts()
@@ -446,28 +446,45 @@ async function main() {
       // No slug leaks to the user through any control.
       for (const t of [...signals, ...trend, ...order]) assert.equal(t.includes("_"), false, t)
     })
-    await check("the eight signals sit in two rows of four", async () => {
+    await check("the ten signals sit in three rows: four, four, then the new pair", async () => {
       const tops = await page.locator('[data-testid="journal-signals"] label')
         .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
       const rows = [...new Set(tops)]
-      assert.equal(rows.length, 2, `signals laid out in ${rows.length} rows: ${tops.join(",")}`)
+      assert.equal(rows.length, 3, `signals laid out in ${rows.length} rows: ${tops.join(",")}`)
       assert.deepEqual(tops.slice(0, 4).every((t) => t === rows[0]), true, tops.join(","))
+      assert.deepEqual(tops.slice(4, 8).every((t) => t === rows[1]), true, tops.join(","))
+      assert.deepEqual(tops.slice(8).every((t) => t === rows[2]), true, tops.join(","))
     })
-    await check("no signal label overflows its column", async () => {
+    await check("no signal label overflows its column or wraps", async () => {
       // Same trap the mistake list fell into: this modal renders from a table
       // cell that sets whitespace-nowrap and the rule inherits through the
       // fixed-position overlay.
-      const worst = await page
-        .locator('[data-testid="journal-signals-diff_crossing"]')
-        .evaluate((el) => {
+      //
+      // Every label, at this width (the modal's widest): "Diff crossing" was
+      // the widest until 2026-12-23 and "The Economist" is now — the reason the
+      // grid stayed at four columns instead of going to five for two even rows,
+      // where that one label wraps. The shortest label is a single line for
+      // certain, so its height is the yardstick the others are measured against.
+      const boxes = await page.locator('[data-testid="journal-signals"]').evaluate((fs) => {
+        const spans = [...fs.querySelectorAll("label span")]
+        const oneLine = Math.min(...spans.map((s) => s.getBoundingClientRect().height))
+        return [...fs.querySelectorAll("label")].map((el) => {
           const span = el.querySelector("span")
+          const box = span.getBoundingClientRect()
           return {
+            slug: el.getAttribute("data-testid"),
             wrap: getComputedStyle(span).whiteSpace,
-            overflow: span.getBoundingClientRect().right - el.getBoundingClientRect().right,
+            overflow: box.right - el.getBoundingClientRect().right,
+            lines: Math.round(box.height / oneLine),
           }
         })
-      assert.equal(worst.wrap, "normal", "the label inherited whitespace-nowrap")
-      assert.ok(worst.overflow <= 1, `the label overflows its column by ${worst.overflow}px`)
+      })
+      assert.equal(boxes.length, 10, `probed ${boxes.length} labels`)
+      for (const b of boxes) {
+        assert.equal(b.wrap, "normal", `${b.slug}: the label inherited whitespace-nowrap`)
+        assert.ok(b.overflow <= 1, `${b.slug}: the label overflows its column by ${b.overflow}px`)
+        assert.equal(b.lines, 1, `${b.slug}: the label wraps onto ${b.lines} lines`)
+      }
       await page.locator('button[aria-label="Close journal"]').click()
       await page.waitForSelector('[data-testid="journal-form"]', { state: "detached" })
     })
@@ -501,6 +518,86 @@ async function main() {
     })
     await fillJournal("ETHUSDT", { signals: [], trend: "" })
     await check("clearing both again deletes the row", async () => {
+      assert.equal(await storedRow("ov-2"), undefined)
+      assert.equal(await journalIcon("ETHUSDT").getAttribute("data-filled"), "false")
+    })
+
+    console.log("\nRSI and The Economist")
+    // The two signals appended on 2026-12-23 (journalFields.ts). Ticked against
+    // the vocabulary's order to show the row stores the canonical one.
+    await fillJournal("ETHUSDT", { signals: ["economist", "rsi"] })
+    await check("the two new signals save on their own, in vocabulary order", async () => {
+      const row = await storedRow("ov-2")
+      assert.ok(row, "no row was written for an entry of only the new signals")
+      assert.equal(row.signals, "rsi|economist")
+      assert.equal(row.trend, null, "nothing else should have been invented")
+      assert.equal(await journalIcon("ETHUSDT").getAttribute("data-filled"), "true")
+    })
+    await check("the API hands both back under their slugs", async () => {
+      const res = await fetch(`${BASE}/api/trades/overrides`, { headers: { cookie } })
+      const { overrides } = await res.json()
+      assert.deepEqual(overrides[`${SIDED_EXCHANGE}|ov-2`].signals, ["rsi", "economist"])
+    })
+    await openJournal("ETHUSDT")
+    await check("reopening ticks the two new boxes and none of the old eight", async () => {
+      assert.equal(await journalValue("signals"), "rsi|economist")
+      const ticked = [["rsi", true], ["economist", true]]
+      for (const o of ["at_level", "ask1_5", "ask5", "delta1_5", "delta5",
+                       "diff_channel", "diff_crossing", "sweep"]) {
+        ticked.push([o, false])
+      }
+      for (const [o, want] of ticked) {
+        assert.equal(
+          await page.locator(`[data-testid="journal-signals-${o}"] input`).isChecked(),
+          want, `signals/${o} should ${want ? "" : "not "}be ticked`
+        )
+      }
+      await page.locator('button[aria-label="Close journal"]').click()
+      await page.waitForSelector('[data-testid="journal-form"]', { state: "detached" })
+    })
+    await fillJournal("ETHUSDT", { signals: ["at_level", "sweep", "economist", "rsi"] })
+    await check("the new signals store after the old eight, in any tick order", async () => {
+      assert.equal((await storedRow("ov-2")).signals, "at_level|sweep|rsi|economist")
+    })
+    await fillJournal("ETHUSDT", { signals: ["at_level", "sweep", "rsi"] })
+    await check("unticking The Economist leaves RSI and the old signals", async () => {
+      assert.equal((await storedRow("ov-2")).signals, "at_level|sweep|rsi")
+      assert.equal(await journalIcon("ETHUSDT").getAttribute("data-filled"), "true")
+    })
+    await check("a near-miss of either slug is refused whole, and the row is untouched", async () => {
+      // `the_economist` is the obvious guess at the slug and is not it: the
+      // label carries the article, the stored tag does not.
+      for (const bad of [["rsi", "the_economist"], ["RSI"], ["economist", "economist"]]) {
+        const res = await post("/api/trades/overrides", {
+          exchange: SIDED_EXCHANGE, id: "ov-2", signals: bad,
+        })
+        assert.match(
+          res.error ?? "", /signals must be a list of/,
+          `signals accepted ${JSON.stringify(bad)}`
+        )
+      }
+      assert.equal(
+        (await storedRow("ov-2")).signals, "at_level|sweep|rsi", "a refused request changed the row"
+      )
+    })
+    await check("an unknown tag beside them is dropped on read, and only it", async () => {
+      // The row a build rolled back past 2026-12-23 would leave behind, or a
+      // hand-written one: the reader keeps what it knows and quietly drops the
+      // rest — which is why these two live in the vocabulary, not just a label.
+      await sql`
+        UPDATE public.trade_overrides SET signals = 'bogus|rsi|economist'
+        WHERE telegram_id = ${BigInt(TEST_TELEGRAM_ID)} AND trade_id = 'ov-2'
+      `
+      const res = await fetch(`${BASE}/api/trades/overrides`, { headers: { cookie } })
+      const { overrides } = await res.json()
+      assert.deepEqual(overrides[`${SIDED_EXCHANGE}|ov-2`].signals, ["rsi", "economist"])
+    })
+    await fillJournal("ETHUSDT", { signals: ["economist"] })
+    await check("unticking RSI leaves The Economist", async () => {
+      assert.equal((await storedRow("ov-2")).signals, "economist")
+    })
+    await fillJournal("ETHUSDT", { signals: [] })
+    await check("unticking the last new signal deletes the row", async () => {
       assert.equal(await storedRow("ov-2"), undefined)
       assert.equal(await journalIcon("ETHUSDT").getAttribute("data-filled"), "false")
     })
@@ -906,6 +1003,12 @@ async function main() {
     })
     await fresh.close()
 
+    // The export below must carry the 2026-12-23 signals too, after the eight
+    // that were already on this entry.
+    await fillJournal("BTCUSDT", {
+      signals: ["at_level", "ask1_5", "delta5", "sweep", "rsi", "economist"],
+    })
+
     console.log("\nexport")
     const download = await Promise.all([
       page.waitForEvent("download"),
@@ -938,7 +1041,7 @@ async function main() {
       assert.equal(btc[header.indexOf("timeframe")], "15m")
       assert.equal(btc[header.indexOf("killzone")], "london")
       assert.equal(btc[header.indexOf("entryOrder")], "limit")
-      assert.equal(btc[header.indexOf("signals")], "at_level|ask1_5|delta5|sweep")
+      assert.equal(btc[header.indexOf("signals")], "at_level|ask1_5|delta5|sweep|rsi|economist")
       assert.equal(btc[header.indexOf("entry")], "100")
       assert.equal(btc[header.indexOf("tp1")], "120")
       assert.equal(btc[header.indexOf("tp2")], "140")

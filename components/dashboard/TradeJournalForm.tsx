@@ -340,9 +340,12 @@ export function TradeJournalForm({
               </Field>
             </div>
             {/* Full width rather than a cell in the grid above: signals is a
-                checkbox group, and eight of them across a quarter of the modal
-                would wrap every label. Four across, so the ASK and Delta pairs
-                read as two rows of four. */}
+                checkbox group, and ten of them across a quarter of the modal
+                would wrap every label. Four across: the ASK and Delta pairs
+                read as two rows of four, and RSI / The Economist — appended
+                2026-12-23 — as a third row. Not five across to get back to two
+                rows: at the modal's widest that leaves "The Economist", the
+                widest label, no room and it wraps. */}
             <Field label="Signals" hint="tick every one that applied">
               <MultiChoice field="signals" value={draft.signals}
                 onChange={set("signals")} options={SIGNALS} columns={4} />

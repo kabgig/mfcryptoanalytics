@@ -54,6 +54,11 @@ export const TRENDS = ["with_trend", "against_trend"] as const
  * `delta` was split into `delta1_5` and `delta5` — the two thresholds the chart
  * distinguishes — and every stored `delta` became `delta5`
  * (20260929000002). `ask1_5` sits beside `ask5` for the same reason.
+ *
+ * `rsi` and `economist` ("The Economist") were appended on 2026-12-23. After
+ * the eight rather than among them: this list is also the order a selection is
+ * stored in, and a suffix keeps each of the eight at the index it had — so no
+ * selection written before that date re-serializes differently.
  */
 export const SIGNALS = [
   "at_level",
@@ -64,6 +69,8 @@ export const SIGNALS = [
   "diff_channel",
   "diff_crossing",
   "sweep",
+  "rsi",
+  "economist",
 ] as const
 
 /**
@@ -259,6 +266,9 @@ const LABELS: Record<string, string> = {
   delta5: "Delta 5",
   diff_channel: "Diff channel",
   diff_crossing: "Diff crossing",
+  // Neither slug reads as its name once title-cased ("Rsi", "Economist").
+  rsi: "RSI",
+  economist: "The Economist",
   manual: "Closed by hand",
   tp1: "TP1",
   tp2: "TP2",
